@@ -12,6 +12,7 @@ print("You are", age, "years old.")
 `;
 const EXECUTION_LIMIT_MS = 10_000;
 const INPUT_LIMIT_BYTES = 60 * 1024;
+const INPUT_WAIT_LIMIT_MS = 120_000;
 
 const $ = (selector) => document.querySelector(selector);
 const terminal = $('#terminal');
@@ -25,18 +26,14 @@ const stdinLabel = $('#stdinLabel');
 
 let editor;
 let worker;
-let stdinBuffer;
-let stdinControl;
-let stdinBytes;
-let interruptBuffer;
 let executionTimer;
 let inputTimer;
 let isRunning = false;
 let isReady = false;
-let currentInputRequest = false;
+let currentInputRequestId = null;
 
 function appendTerminal(text, kind = 'output') {
-  if (!text) return;
+  if (text === undefined || text === null || text === '') return;
   const line = document.createElement('span');
   line.className = `terminal-line ${kind}`;
   line.textContent = text;
@@ -54,11 +51,18 @@ function setRuntimeState(text, state = 'loading') {
   runtimeStatus.append(document.createTextNode(text));
 }
 
-function failRuntime(title, details) {
-  isReady = false;
-  setRunning(false);
-  setRuntimeState(title, 'error');
-  appendSystem(details, 'error');
+function clearTimers() {
+  window.clearTimeout(executionTimer);
+  window.clearTimeout(inputTimer);
+  executionTimer = undefined;
+  inputTimer = undefined;
+}
+
+function hideInput() {
+  stdinForm.hidden = true;
+  currentInputRequestId = null;
+  window.clearTimeout(inputTimer);
+  inputTimer = undefined;
 }
 
 function setRunning(running) {
@@ -69,58 +73,19 @@ function setRunning(running) {
   terminalStatus.classList.toggle('busy', running);
 }
 
-function clearTimers() {
-  window.clearTimeout(executionTimer);
-  window.clearTimeout(inputTimer);
-  executionTimer = undefined;
-  inputTimer = undefined;
-}
-
-function startExecutionTimer() {
-  window.clearTimeout(executionTimer);
-  executionTimer = window.setTimeout(() => {
-    if (!isRunning) return;
-    appendSystem('تم إيقاف البرنامج بعد تجاوز حد التشغيل البالغ 10 ثوانٍ.', 'error');
-    if (interruptBuffer) Atomics.store(new Int32Array(interruptBuffer), 0, 2);
-  }, EXECUTION_LIMIT_MS);
-}
-
-function hideInput() {
-  stdinForm.hidden = true;
-  currentInputRequest = false;
-  window.clearTimeout(inputTimer);
-}
-
-function showInput() {
-  if (!isRunning || currentInputRequest) return;
-  currentInputRequest = true;
-  window.clearTimeout(executionTimer);
-  stdinForm.hidden = false;
-  stdinLabel.textContent = 'البرنامج ينتظر إدخالاً منك';
-  stdinInput.value = '';
-  stdinInput.focus();
-  inputTimer = window.setTimeout(() => {
-    if (currentInputRequest) {
-      appendSystem('انتهت مهلة انتظار الإدخال. أوقف البرنامج أو أعد تشغيله.', 'error');
-    }
-  }, 120_000);
-}
-
-function submitInput(value) {
-  const encoded = new TextEncoder().encode(`${value}\n`);
-  if (encoded.length > INPUT_LIMIT_BYTES) {
-    appendSystem('قيمة الإدخال طويلة جداً. الحد الأقصى 60KB.', 'error');
-    return;
-  }
-  if (!stdinControl || !stdinBytes) return;
-  stdinBytes.set(encoded, 0);
-  Atomics.store(stdinControl, 1, encoded.length);
-  Atomics.store(stdinControl, 2, 0);
-  Atomics.store(stdinControl, 0, 1);
-  Atomics.notify(stdinControl, 0, 1);
-  appendTerminal(`\n${value}\n`, 'stdin-echo');
+function failRuntime(title, details) {
+  clearTimers();
   hideInput();
-  startExecutionTimer();
+  worker?.terminate();
+  worker = undefined;
+  isReady = false;
+  isRunning = false;
+  runButton.disabled = true;
+  stopButton.disabled = true;
+  terminalStatus.textContent = 'غير جاهز';
+  terminalStatus.classList.remove('busy');
+  setRuntimeState(title, 'error');
+  appendSystem(details, 'error');
 }
 
 function createEditor() {
@@ -146,20 +111,11 @@ function createEditor() {
 }
 
 function createWorker() {
-  if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
-    failRuntime(
-      'يلزم تفعيل إعدادات الأمان للمحرر',
-      'تعذر تفعيل الإدخال التفاعلي. تأكد من نشر public/_headers في Cloudflare Pages، وافتح الموقع في نافذة مستقلة لا داخل Moodle، ثم أعد تحميل الصفحة.'
-    );
-    return;
-  }
-
   try {
-    stdinBuffer = new SharedArrayBuffer(12 + INPUT_LIMIT_BYTES);
-    stdinControl = new Int32Array(stdinBuffer, 0, 3);
-    stdinBytes = new Uint8Array(stdinBuffer, 12);
-    interruptBuffer = new SharedArrayBuffer(4);
-
+    isReady = false;
+    runButton.disabled = true;
+    stopButton.disabled = true;
+    setRuntimeState(`تحميل محرك Python ${PYODIDE_VERSION}…`, 'loading');
     worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' });
     worker.addEventListener('message', handleWorkerMessage);
     worker.addEventListener('error', (event) => {
@@ -168,14 +124,72 @@ function createWorker() {
         `تعذر تشغيل محرك Python: ${event.message || 'خطأ غير معروف'}. تحقق من اتصال الشبكة وتحميل ملفات Pyodide من CDN.`
       );
     });
-
-    worker.postMessage({ type: 'init', stdinBuffer, interruptBuffer });
+    worker.postMessage({ type: 'init' });
   } catch (error) {
-    failRuntime(
-      'تعذر بدء بيئة Python',
-      error?.message || String(error)
-    );
+    failRuntime('تعذر بدء بيئة Python', error?.message || String(error));
   }
+}
+
+function startExecutionTimer() {
+  window.clearTimeout(executionTimer);
+  executionTimer = window.setTimeout(() => {
+    if (!isRunning) return;
+    restartWorker(
+      'تم إيقاف البرنامج بعد تجاوز حد التشغيل البالغ 10 ثوانٍ. أُعيد تشغيل محرك Python.',
+      'error'
+    );
+  }, EXECUTION_LIMIT_MS);
+}
+
+function restartWorker(message, kind = 'system') {
+  clearTimers();
+  hideInput();
+  worker?.terminate();
+  worker = undefined;
+  isReady = false;
+  isRunning = false;
+  runButton.disabled = true;
+  stopButton.disabled = true;
+  terminalStatus.textContent = 'إعادة التهيئة';
+  terminalStatus.classList.remove('busy');
+  if (message) appendSystem(message, kind);
+  setRuntimeState('إعادة تحميل محرك Python…', 'loading');
+  createWorker();
+}
+
+function showInput(requestId) {
+  if (!isRunning || currentInputRequestId !== null) return;
+  window.clearTimeout(executionTimer);
+  executionTimer = undefined;
+  currentInputRequestId = requestId;
+  stdinForm.hidden = false;
+  stdinLabel.textContent = 'البرنامج ينتظر إدخالاً منك';
+  stdinInput.value = '';
+  stdinInput.focus();
+  inputTimer = window.setTimeout(() => {
+    if (currentInputRequestId !== null) {
+      restartWorker('انتهت مهلة انتظار الإدخال. أُعيد تشغيل محرك Python.', 'error');
+    }
+  }, INPUT_WAIT_LIMIT_MS);
+}
+
+function submitInput(value) {
+  if (currentInputRequestId === null || !worker) return;
+
+  const encoded = new TextEncoder().encode(value);
+  if (encoded.length > INPUT_LIMIT_BYTES) {
+    appendSystem('قيمة الإدخال طويلة جداً. الحد الأقصى 60KB.', 'error');
+    return;
+  }
+
+  worker.postMessage({
+    type: 'stdin-response',
+    requestId: currentInputRequestId,
+    value
+  });
+  appendTerminal(`${value}\n`, 'stdin-echo');
+  hideInput();
+  startExecutionTimer();
 }
 
 function handleWorkerMessage(event) {
@@ -186,15 +200,15 @@ function handleWorkerMessage(event) {
       break;
     case 'ready':
       isReady = true;
-      runButton.disabled = false;
+      runButton.disabled = isRunning;
       setRuntimeState(`Python جاهز · ${PYODIDE_VERSION}`, 'ready');
-      terminalStatus.textContent = 'جاهز';
+      if (!isRunning) terminalStatus.textContent = 'جاهز';
       break;
     case 'output':
       appendTerminal(message.text, message.stream === 'stderr' ? 'error' : 'output');
       break;
     case 'stdin-request':
-      showInput();
+      showInput(message.requestId);
       break;
     case 'finished':
       clearTimers();
@@ -204,34 +218,25 @@ function handleWorkerMessage(event) {
       else appendSystem('انتهى التنفيذ.', 'system');
       break;
     case 'fatal':
-      clearTimers();
-      hideInput();
       failRuntime('تعذر تحميل Python', message.message);
       break;
   }
 }
 
 function runCode() {
-  if (!isReady || isRunning) return;
+  if (!isReady || isRunning || !worker) return;
   clearTimers();
   hideInput();
   terminal.replaceChildren();
   appendSystem('تشغيل main.py · Python 3', 'system');
-  Atomics.store(new Int32Array(interruptBuffer), 0, 0);
-  Atomics.store(stdinControl, 0, 0);
-  Atomics.store(stdinControl, 1, 0);
-  Atomics.store(stdinControl, 2, 0);
   setRunning(true);
   startExecutionTimer();
   worker.postMessage({ type: 'run', code: editor.state.doc.toString() });
 }
 
 function stopCode() {
-  if (!isRunning || !interruptBuffer) return;
-  Atomics.store(new Int32Array(interruptBuffer), 0, 2);
-  Atomics.store(stdinControl, 0, 2);
-  Atomics.notify(stdinControl, 0);
-  appendSystem('تم إرسال طلب إيقاف البرنامج…', 'system');
+  if (!isRunning) return;
+  restartWorker('تم إيقاف البرنامج بناءً على طلبك. أُعيد تشغيل محرك Python.', 'system');
 }
 
 function downloadCode() {
@@ -258,7 +263,7 @@ function bindEvents() {
   $('#downloadBtn').addEventListener('click', downloadCode);
   stdinForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!currentInputRequest) return;
+    if (currentInputRequestId === null) return;
     submitInput(stdinInput.value);
   });
   editor.dom.addEventListener('keydown', (event) => {
