@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="description" content="BYTE Python Playground — مساحة مجانية للتدرّب على Python." />
+    <title>BYTE | Python Playground</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="BYTE">
+          <span class="brand-mark">B</span>
+          <span class="brand-copy"><strong>BYTE</strong><small>LEARNING INITIATIVE</small></span>
+        </a>
+        <div class="topbar-center"><span class="status-dot"></span><span>مساحة تدريب Python</span></div>
+        <a class="back-link" href="https://bytely.gnomio.com/">العودة إلى الدورة <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <main class="workspace">
+        <section class="intro-row">
+          <div>
+            <p class="eyebrow">CODE · LEARN · EMPOWER</p>
+            <h1>مساحتي البرمجية</h1>
+            <p class="intro-text">اكتب كود Python وشغّله مباشرة في متصفحك. لا تحتاج إلى تثبيت أي برنامج.</p>
+          </div>
+          <div class="runtime-card">
+            <span class="runtime-label">بيئة التشغيل</span>
+            <strong>Python 3 · WebAssembly</strong>
+            <span class="runtime-sub">يعمل على جهازك داخل المتصفح</span>
+          </div>
+        </section>
+
+        <section class="editor-shell" aria-label="محرر Python">
+          <div class="editor-toolbar">
+            <div class="file-tab"><span class="python-icon">Py</span><span>main.py</span><span class="tab-dot"></span></div>
+            <div class="editor-meta"><span class="language-pill">PYTHON 3</span><span class="meta-divider"></span><span id="runtimeStatus" class="runtime-status"><i></i> جارٍ تجهيز Python...</span></div>
+          </div>
+          <div id="editor" class="editor-host" aria-label="اكتب كود Python هنا"></div>
+          <div class="editor-actions">
+            <div class="left-actions">
+              <button id="resetBtn" class="button button-quiet" type="button" title="استعادة المثال">إعادة المثال</button>
+              <button id="downloadBtn" class="button button-quiet" type="button">تنزيل .py</button>
+            </div>
+            <div class="right-actions">
+              <span class="shortcut-hint">Ctrl + Enter للتشغيل</span>
+              <button id="stopBtn" class="button button-stop" type="button" disabled>إيقاف</button>
+              <button id="runBtn" class="button button-run" type="button" disabled><span class="play-icon">▶</span> تشغيل الكود</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="terminal-shell" aria-label="نافذة النتائج">
+          <div class="terminal-header">
+            <div class="terminal-title"><span class="terminal-symbol">›_</span><strong>نتيجة التشغيل</strong><span class="terminal-caption">OUTPUT</span></div>
+            <div class="terminal-actions"><span id="terminalStatus" class="terminal-status">جاهز</span><button id="clearBtn" class="clear-button" type="button">مسح النتائج</button></div>
+          </div>
+          <div id="terminal" class="terminal-body" role="log" aria-live="polite"><div class="terminal-welcome">مرحباً بك في BYTE Python Playground</div><div class="terminal-muted">اضغط «تشغيل الكود» لرؤية النتيجة هنا.</div></div>
+          <form id="stdinForm" class="stdin-row" hidden>
+            <label for="stdinInput" id="stdinLabel">أدخل قيمة للبرنامج</label>
+            <div class="stdin-controls"><input id="stdinInput" type="text" autocomplete="off" placeholder="اكتب القيمة ثم اضغط Enter" /><button class="button button-run stdin-submit" type="submit">إرسال</button></div>
+          </form>
+        </section>
+
+        <div class="notice-row">
+          <span class="notice-icon">ⓘ</span>
+          <p>هذه مساحة تدريب فقط: يعمل Python على جهاز الطالب داخل المتصفح. لا تُستخدم هذه المساحة لإجراء اختبارات رسمية أو تصحيح درجات.</p>
+        </div>
+      </main>
+
+      <footer class="footer"><span>BYTE Learning Initiative</span><span>Code. Learn. Empower.</span></footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
