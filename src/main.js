@@ -342,7 +342,7 @@ def _byte_input(prompt=""):
     if prompt:
         print(prompt, end="", flush=True)
     value = run_sync(byteRequestInput(str(prompt)))
-    __byte_reset_guard(10)
+    __byte_start_guard(10)
     if value is None:
         raise EOFError("تم إلغاء الإدخال")
     return str(value)
@@ -359,7 +359,7 @@ from js import bytePromptInput
 
 def _byte_input(prompt=""):
     value = bytePromptInput(str(prompt))
-    __byte_reset_guard(10)
+    __byte_start_guard(10)
     if value is None:
         raise EOFError("تم إلغاء الإدخال")
     return str(value)
