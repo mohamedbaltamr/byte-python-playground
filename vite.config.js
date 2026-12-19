@@ -6,6 +6,7 @@ const isolationHeaders = {
 };
 
 export default defineConfig({
+  worker: { format: 'es' },
   server: { headers: isolationHeaders },
   preview: { headers: isolationHeaders },
 });

@@ -43,13 +43,13 @@ Deploy to Cloudflare Pages with:
 - Framework preset: `Vite`
 - Build command: `npm run build`
 - Build output directory: `dist`
-- Root directory: `/` (repository root)
+- Root directory: the folder that contains `package.json`. Leave it blank if the project files are at the repository root; use `byte-python-playground` if the project remains in that subfolder.
 
-The `_headers` file is copied to `dist` by Vite (it is at the project root only if copied manually). Before deployment, copy it into `public/_headers`; Vite will include it in the output. See the final deployment instructions below.
+Keep `package-lock.json` in the repository so Cloudflare can install the same dependency versions on each deployment. Vite copies `public/_headers` into `dist/_headers` during the build.
 
-## Cloudflare Pages headers 
+## Cloudflare Pages headers
 
-Place `_headers` inside the `public/` folder. Cloudflare Pages publishes its contents at the site root. The two COOP/COEP headers enable `SharedArrayBuffer`, which this playground uses for interactive standard input and Python interrupts.
+The `_headers` file is already inside `public/`. Cloudflare Pages publishes it at the site root. The two COOP/COEP headers enable `SharedArrayBuffer`, which this playground uses for interactive standard input and Python interrupts.
 
 ## Embedding in Moodle
 

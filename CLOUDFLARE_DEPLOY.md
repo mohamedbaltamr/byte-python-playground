@@ -3,7 +3,8 @@
 ## قبل البدء
 
 - أنشئ مستودع GitHub جديداً باسم `byte-python-playground`.
-- ارفع محتويات هذا المجلد إلى جذر المستودع (يجب أن يظهر `package.json` و`index.html` مباشرة في الجذر).
+- الأفضل أن ترفع **محتويات** هذا المجلد إلى جذر المستودع؛ يجب أن يظهر `package.json` و`index.html` مباشرة في الجذر.
+- إذا رفعت المجلد `byte-python-playground` نفسه إلى المستودع بدلاً من محتوياته، اضبط **Root directory** على `byte-python-playground`.
 - لا ترفع أي ملفات Moodle backup أو كلمات مرور أو مفاتيح خاصة.
 
 ## إنشاء مشروع Cloudflare Pages
@@ -21,7 +22,7 @@
    - Framework preset: `Vite`
    - Build command: `npm run build`
    - Build output directory: `dist`
-   - Root directory: اتركه فارغاً إذا كانت ملفات المشروع في جذر المستودع
+   - Root directory: اتركه فارغاً إذا كان `package.json` في جذر المستودع؛ وإلا اختر المجلد الذي يحتوي `package.json` (مثلاً `byte-python-playground`)
    - Environment variable: `NODE_VERSION` = `22.16.0`
 
 8. اضغط **Save and Deploy**.
@@ -35,7 +36,7 @@
 crossOriginIsolated
 ```
 
-يجب أن تكون النتيجة `true`. ملف `public/_headers` يضيف COOP وCOEP المطلوبين لدعم `SharedArrayBuffer` الذي يستخدمه المحرر للإدخال التفاعلي والإيقاف.
+يجب أن تكون النتيجة `true`. يتضمن ناتج البناء `dist/_headers` تلقائياً من `public/_headers`؛ يضيف الملف COOP وCOEP المطلوبين لدعم `SharedArrayBuffer` الذي يستخدمه المحرر للإدخال التفاعلي والإيقاف.
 
 إذا كانت النتيجة `false` فلا تربط المحرر بالطلاب بعد؛ افتح تبويب **Network** وتأكد أن استجابة الصفحة تتضمن:
 
