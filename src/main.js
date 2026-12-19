@@ -54,6 +54,13 @@ function setRuntimeState(text, state = 'loading') {
   runtimeStatus.append(document.createTextNode(text));
 }
 
+function failRuntime(title, details) {
+  isReady = false;
+  setRunning(false);
+  setRuntimeState(title, 'error');
+  appendSystem(details, 'error');
+}
+
 function setRunning(running) {
   isRunning = running;
   runButton.disabled = running || !isReady;
@@ -125,14 +132,14 @@ function createEditor() {
       python(),
       oneDark,
       EditorView.theme({
-        '&': { height: '100%', backgroundColor: '#111a2a', color: '#e6edf7' },
+        '&': { height: '100%', backgroundColor: '#1e1e1e', color: '#d4d4d4' },
         '.cm-scroller': { fontFamily: 'Consolas, "Cascadia Code", "Fira Code", monospace', fontSize: '15px', lineHeight: '1.75', direction: 'ltr' },
         '.cm-content': { padding: '18px 0', minHeight: '280px' },
-        '.cm-gutters': { backgroundColor: '#111a2a', border: 'none', color: '#58677e' },
-        '.cm-activeLineGutter': { backgroundColor: '#1c2940' },
-        '.cm-activeLine': { backgroundColor: '#162238' },
-        '.cm-cursor': { borderLeftColor: '#f0a14a' },
-        '.cm-selectionBackground': { background: '#29466d !important' }
+        '.cm-gutters': { backgroundColor: '#1e1e1e', border: 'none', color: '#858585' },
+        '.cm-activeLineGutter': { backgroundColor: '#2a2d2e' },
+        '.cm-activeLine': { backgroundColor: '#2a2d2e' },
+        '.cm-cursor': { borderLeftColor: '#aeafad' },
+        '.cm-selectionBackground': { background: '#264f78 !important' }
       })
     ]
   });
@@ -140,25 +147,35 @@ function createEditor() {
 
 function createWorker() {
   if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
-    setRuntimeState('يلزم تفعيل إعدادات الأمان للمحرر', 'error');
-    appendSystem('تعذر تفعيل الإدخال التفاعلي. تأكد من نشر ملف _headers في Cloudflare Pages ثم أعد تحميل الصفحة.', 'error');
+    failRuntime(
+      'يلزم تفعيل إعدادات الأمان للمحرر',
+      'تعذر تفعيل الإدخال التفاعلي. تأكد من نشر public/_headers في Cloudflare Pages، وافتح الموقع في نافذة مستقلة لا داخل Moodle، ثم أعد تحميل الصفحة.'
+    );
     return;
   }
 
-  stdinBuffer = new SharedArrayBuffer(12 + INPUT_LIMIT_BYTES);
-  stdinControl = new Int32Array(stdinBuffer, 0, 3);
-  stdinBytes = new Uint8Array(stdinBuffer, 12);
-  interruptBuffer = new SharedArrayBuffer(4);
+  try {
+    stdinBuffer = new SharedArrayBuffer(12 + INPUT_LIMIT_BYTES);
+    stdinControl = new Int32Array(stdinBuffer, 0, 3);
+    stdinBytes = new Uint8Array(stdinBuffer, 12);
+    interruptBuffer = new SharedArrayBuffer(4);
 
-  worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' });
-  worker.addEventListener('message', handleWorkerMessage);
-  worker.addEventListener('error', (event) => {
-    appendSystem(`تعذر تشغيل محرك Python: ${event.message || 'خطأ غير معروف'}`, 'error');
-    setRuntimeState('حدث خطأ في محرك Python', 'error');
-    setRunning(false);
-  });
+    worker = new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' });
+    worker.addEventListener('message', handleWorkerMessage);
+    worker.addEventListener('error', (event) => {
+      failRuntime(
+        'حدث خطأ في محرك Python',
+        `تعذر تشغيل محرك Python: ${event.message || 'خطأ غير معروف'}. تحقق من اتصال الشبكة وتحميل ملفات Pyodide من CDN.`
+      );
+    });
 
-  worker.postMessage({ type: 'init', stdinBuffer, interruptBuffer });
+    worker.postMessage({ type: 'init', stdinBuffer, interruptBuffer });
+  } catch (error) {
+    failRuntime(
+      'تعذر بدء بيئة Python',
+      error?.message || String(error)
+    );
+  }
 }
 
 function handleWorkerMessage(event) {
@@ -189,9 +206,7 @@ function handleWorkerMessage(event) {
     case 'fatal':
       clearTimers();
       hideInput();
-      setRunning(false);
-      setRuntimeState('تعذر تحميل Python', 'error');
-      appendSystem(message.message, 'error');
+      failRuntime('تعذر تحميل Python', message.message);
       break;
   }
 }
