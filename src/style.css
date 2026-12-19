@@ -173,3 +173,48 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
+/* BYTE: Mobile horizontal scrolling for CodeMirror */
+
+#editor .cm-editor {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+#editor .cm-scroller {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #64748b #1e293b;
+}
+
+#editor .cm-content {
+  width: max-content;
+  min-width: 100%;
+  white-space: pre !important;
+}
+
+#editor .cm-line {
+  white-space: pre !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+/* Horizontal scrollbar appearance */
+#editor .cm-scroller::-webkit-scrollbar {
+  height: 9px;
+  width: 8px;
+}
+
+#editor .cm-scroller::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+#editor .cm-scroller::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border-radius: 10px;
+}
