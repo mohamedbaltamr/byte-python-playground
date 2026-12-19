@@ -13,6 +13,8 @@ export async function onRequest(context) {
     "require-corp"
   );
 
+  headers.set("X-BYTE-Middleware", "active");
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
