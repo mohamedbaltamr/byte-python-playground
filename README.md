@@ -47,7 +47,7 @@ Deploy to Cloudflare Pages with:
 
 The `_headers` file is copied to `dist` by Vite (it is at the project root only if copied manually). Before deployment, copy it into `public/_headers`; Vite will include it in the output. See the final deployment instructions below.
 
-## Cloudflare Pages headers
+## Cloudflare Pages headers :
 
 Place `_headers` inside the `public/` folder. Cloudflare Pages publishes its contents at the site root. The two COOP/COEP headers enable `SharedArrayBuffer`, which this playground uses for interactive standard input and Python interrupts.
 
