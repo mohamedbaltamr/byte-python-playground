@@ -1,22 +1,21 @@
 export async function onRequest(context) {
   const response = await context.next();
 
-  const updated = new Response(response.body, response);
+  const headers = new Headers(response.headers);
 
-  updated.headers.set(
+  headers.set(
     "Cross-Origin-Opener-Policy",
     "same-origin"
   );
 
-  updated.headers.set(
+  headers.set(
     "Cross-Origin-Embedder-Policy",
     "require-corp"
   );
 
-  updated.headers.set(
-    "Permissions-Policy",
-    "cross-origin-isolated=(self)"
-  );
-
-  return updated;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
