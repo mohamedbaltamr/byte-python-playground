@@ -51,7 +51,7 @@ Keep `package-lock.json` in the repository so Cloudflare can install the same de
 
 The `_headers` file is already inside `public/`. Cloudflare Pages publishes it at the site root. The two COOP/COEP headers enable `SharedArrayBuffer`, which this playground uses for interactive standard input and Python interrupts.
 
-## Embedding in Moodle
+## Embedding in Moodle:
 
 After deployment, add a Moodle URL resource pointing to the Pages URL. Enable display in a new window for the most reliable editor space. The page itself is responsive and supports desktop and mobile browsers.
 
